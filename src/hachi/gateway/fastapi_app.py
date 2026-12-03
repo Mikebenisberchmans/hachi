@@ -48,6 +48,7 @@ from hachi.gateway.control_plane import (
     GatewayUnavailableError,
     SessionExpiredError,
 )
+from hachi.gateway.middleware.api_prefix import API_PREFIXED_SCOPE_KEY, ApiPrefixMiddleware
 from hachi.gateway.slash_commands import remember_reply
 
 _APPROVALS_AVAILABLE = True
@@ -506,7 +507,13 @@ class _SPAStaticFiles(StaticFiles):
             # Starlette hands over the path with OS separators, so on Windows an API
             # path arrives as "api\..." and must be normalized before the check (BB-125).
             posix_path = path.replace("\\", "/")
-            if exc.status_code != 404 or posix_path.startswith(self._NON_SPA_PREFIXES):
+            if (
+                exc.status_code != 404
+                or posix_path.startswith(self._NON_SPA_PREFIXES)
+                # ``ApiPrefixMiddleware`` strips ``/api`` before routing, so the prefix
+                # check above can no longer see it; the scope flag carries that fact.
+                or scope.get(API_PREFIXED_SCOPE_KEY)
+            ):
                 raise
             return await super().get_response("index.html", scope)
 
@@ -3142,6 +3149,10 @@ def create_gateway_app(
         _dist = Path(frontend_dist)
         if _dist.is_dir():
             app.mount("/", _SPAStaticFiles(directory=str(_dist), html=True), name="frontend")
+            # The UI always calls ``/api/<route>`` and relies on a front proxy (Vite dev,
+            # nginx) to strip the prefix. Here the gateway serves the UI itself, so it
+            # strips the prefix in-process instead.
+            app.add_middleware(ApiPrefixMiddleware)
             _log.info("Frontend mounted from %s", _dist)
         else:
             _log.warning("frontend_dist '%s' is not a directory; skipping static mount", _dist)
