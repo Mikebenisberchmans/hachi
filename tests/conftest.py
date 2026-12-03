@@ -35,6 +35,7 @@ from __future__ import annotations
 import atexit
 import os
 import shutil
+import sys
 import tempfile
 
 import pytest
@@ -54,20 +55,36 @@ os.environ.setdefault("HACHI_DISABLE_DOTENV_AUTOLOAD", "1")
 # ~/Library/Application Support/hachi (settings.toml, sessions.db,
 # device-permissions.og) — meaning running the suite silently overwrote the
 # config of a Hachi the developer had actually installed and set up. Redirect
-# HOME (and the XDG dirs platformdirs consults on Linux) to a throwaway tree
-# before any hachi module is imported, because module-level constants such as
-# permissions._HOME are captured at import time.
+# the home directory (and the XDG dirs platformdirs consults on Linux) to a
+# throwaway tree before any hachi module is imported, because module-level
+# constants such as permissions._HOME are captured at import time.
+#
+# Home-directory lookups are platform specific: POSIX reads $HOME, while on
+# Windows ``os.path.expanduser()`` / ``Path.home()`` read %USERPROFILE% and
+# ignore $HOME entirely. Both are redirected so the suite is hermetic everywhere.
 # Set HACHI_PYTEST_REAL_HOME=1 to opt out (e.g. to debug against real state).
-_REAL_HOME = os.environ.get("HOME", "")
+_REAL_HOME = os.environ.get("HOME") or os.environ.get("USERPROFILE", "")
 if os.environ.get("HACHI_PYTEST_REAL_HOME") != "1":
     _HERMETIC_HOME = tempfile.mkdtemp(prefix="hachi-pytest-home-")
-    for _var, _sub in (
+    _REDIRECTS: list[tuple[str, str | None]] = [
         ("HOME", None),
+        ("USERPROFILE", None),  # Windows: expanduser()/Path.home() read this
         ("XDG_CONFIG_HOME", ".config"),
         ("XDG_DATA_HOME", ".local/share"),
         ("XDG_CACHE_HOME", ".cache"),
         ("XDG_STATE_HOME", ".local/state"),
-    ):
+    ]
+    if sys.platform == "win32":
+        # platformdirs resolves config/data dirs from these on Windows. Newer
+        # platformdirs releases also honour WIN_PD_OVERRIDE_* variables; setting
+        # both is harmless if a given version ignores one of them.
+        _REDIRECTS += [
+            ("APPDATA", "AppData/Roaming"),
+            ("LOCALAPPDATA", "AppData/Local"),
+            ("WIN_PD_OVERRIDE_APPDATA", "AppData/Roaming"),
+            ("WIN_PD_OVERRIDE_LOCAL_APPDATA", "AppData/Local"),
+        ]
+    for _var, _sub in _REDIRECTS:
         _target = _HERMETIC_HOME if _sub is None else os.path.join(_HERMETIC_HOME, _sub)
         os.makedirs(_target, exist_ok=True)
         os.environ[_var] = _target

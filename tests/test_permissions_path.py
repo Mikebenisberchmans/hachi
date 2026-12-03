@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from rich.console import Console
 
 from hachi.cli import main as cli_main
@@ -15,6 +16,18 @@ def _write_perms(tmp_path: Path, value: str) -> Path:
     pfile = tmp_path / "device-permissions.og"
     pfile.write_text(f"allowed_paths={value}\n", encoding="utf-8")
     return pfile
+
+
+def _redirect_home(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
+    """Point every home-directory lookup at ``home``.
+
+    ``Path.expanduser()`` reads ``$HOME`` on POSIX but ``%USERPROFILE%`` on
+    Windows (``HOME`` is ignored there), so both must be set for the test to
+    be hermetic on every platform.
+    """
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
 
 
 def test_substring_path_is_not_falsely_deduped(tmp_path: Path, monkeypatch) -> None:
@@ -69,9 +82,8 @@ def test_permissions_hint_names_the_file_the_gate_actually_reads(
     fake_home.mkdir()
     paths = _paths_under(tmp_path, fake_home)
     monkeypatch.setattr(permissions, "get_hachi_paths", lambda: paths)
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
-    # Path.expanduser() reads $HOME, which conftest redirects for hermeticity.
-    monkeypatch.setenv("HOME", str(fake_home))
+    # expanduser() reads $HOME on POSIX and %USERPROFILE% on Windows.
+    _redirect_home(monkeypatch, fake_home)
 
     hint = permissions.permissions_hint()
 
@@ -93,6 +105,7 @@ def test_permissions_hint_is_absolute_when_the_file_lives_outside_home(
         state_dir=tmp_path / "state",
     )
     monkeypatch.setattr(permissions, "get_hachi_paths", lambda: paths)
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    _redirect_home(monkeypatch, tmp_path / "home")
 
     assert permissions.permissions_hint() == str(paths.permissions_file)
+
