@@ -3,3 +3,9 @@
 # right semantic for a chronological log.
 docs/bug-bank.md merge=union
 docs/DECISIONS.md merge=union
+
+*.sh   text eol=lf
+hachi  text eol=lf
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
