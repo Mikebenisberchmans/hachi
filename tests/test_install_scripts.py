@@ -38,7 +38,7 @@ def _find_bash() -> str | None:
     """Return a bash that can natively run install.sh, or None (tests skip).
 
     On Windows, ``shutil.which("bash")`` from cmd/PowerShell frequently returns
-    ``C:\\Windows\\System32\\bash.exe`` — the WSL launcher — which cannot read
+    ``C:\\Windows\\System32\\bash.exe``  the WSL launcher, which cannot read
     Windows paths or inherit our environment. Skip that one, prefer Git for
     Windows' bash, and verify the candidate actually works before using it.
     """
