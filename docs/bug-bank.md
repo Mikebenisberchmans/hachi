@@ -2062,12 +2062,21 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: don't report success for work that didn't run, and don't hide an `ImportError` or `AttributeError` behind a bare `except`; a handler that returns `installed: true` needs a test that checks the files exist.
 - Locked by: `tests/test_skill_kennel.py`.
 
-### BB-123 — `hachi serve` UI 404'd every API call: the `/api` prefix and bearer token existed only in the dev/Docker proxies
+### BB-170: `hachi serve` returned 404 for every `/api` route, because only the dev and Docker proxies stripped the prefix
 
-- **Symptom:** under `hachi serve` the web UI loaded (after BB-95) but never connected to the backend. Every call the UI made to `/api/sessions` (and every other `/api/*` route) returned 404, so no session could be created and the cockpit stayed empty. Fixing the prefix alone would only have turned the 404s into 401s on every protected route.
-- **Root cause:** the UI's contract is "call `/api/<route>`; a front proxy strips `/api` and attaches the bearer token" — `server.proxy['/api']` in `frontend/vite.config.ts` for dev, `location /api/` in `frontend/nginx.conf.template` for Docker. `hachi serve` mounts the built SPA on the gateway itself, on one port, with no proxy in front, and the gateway's real routes carry no `/api` prefix, so nothing stripped the prefix and nothing held the token (auth is enforced on loopback too — MR-2 / UC-AUTH-001 / ADV-014 — and the browser never has the token). BB-95 made the SPA load but no test drove a UI-shaped call to a real `/api/<route>` through the served app; the only `/api` test (`test_unknown_api_prefix_does_not_get_html`) used a route that does not exist, so it could not fail on this bug.
-- **Avoid:** when the gateway serves the UI itself, give it the whole proxy contract the dev/Docker front doors provide (`/api` strip plus a same-origin-only bearer token on loopback binds) and test a real `/api/<route>` call end to end — never only static assets or a missing route.
-- **Locked by:** `tests/test_serve_api_prefix.py::test_api_prefixed_public_route_reaches_the_gateway`, `tests/test_serve_api_prefix.py::test_ui_calls_are_authenticated_by_the_gateway_not_the_browser`, `tests/test_serve_api_prefix.py::test_pages_on_other_origins_cannot_borrow_the_token`, and the ASGI-level edge cases in `tests/test_api_prefix_middleware.py`.
+- Symptom: under `hachi serve` the web UI loaded but never reached the gateway.
+  Every call the UI made to `/api/<route>` returned 404, so no session could be created.
+- Root cause: the UI calls `/api/<route>`, and a front proxy strips `/api`: `server.proxy['/api']` in the Vite dev config, `location /api/` in the Docker nginx config.
+  `hachi serve` mounts the built SPA on the gateway itself, on one port, with no proxy in front, and the gateway routes have no `/api` prefix, so nothing stripped it.
+- Why the tests missed it: no regression test drove a UI-shaped `/api/<route>` request through the actually served application.
+  The only `/api` test used a route that does not exist, so it could not fail on this bug.
+- Fix: a pure-ASGI middleware strips `/api` before routing and marks the ASGI scope, so an unknown API route cannot fall through to the SPA's `index.html`.
+  The middleware is registered only when a frontend is mounted, and it is plain ASGI so streaming responses are not buffered.
+- Security decision: automatic bearer-token injection was removed following maintainer feedback, to preserve the existing loopback authentication model.
+  The middleware never adds or replaces an `Authorization` header.
+- Remaining limitation: the browser still requires the authentication work handled separately by PR #237, so protected routes answer 401 under `hachi serve` until it lands.
+- Avoid: when the gateway serves the UI itself, strip the same prefix the dev and Docker proxies strip, and test a real `/api/<route>` call end to end, not only static assets or a missing route.
+- Locked by: `tests/test_api_prefix_middleware.py`, and `tests/test_serve_api_prefix.py::test_api_prefixed_public_route_reaches_the_gateway`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

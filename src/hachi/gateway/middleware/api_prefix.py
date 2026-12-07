@@ -22,11 +22,9 @@ What it does
    routes. Paths without the prefix are untouched, so every existing API client, route and
    OpenAPI path is unchanged. The scope is flagged (``API_PREFIXED_SCOPE_KEY``) so the SPA
    history fallback never answers a missing API route with ``index.html``.
-2. When a ``bearer_token`` is supplied, it is attached to ``/api/`` requests that carry no
-   ``Authorization`` header, exactly as the Vite/nginx proxies do, so the browser never has
-   to hold the token. That is only done for requests that are demonstrably same-origin and
-   addressed to a loopback ``Host`` (see :func:`is_trusted_local_request`); a page on another
-   origin, or a DNS-rebinding attempt, gets no token and therefore the usual 401.
+2. No credentials are touched: the middleware never adds or replaces an ``Authorization``
+   header. Protected routes therefore answer 401 under ``hachi serve`` until browser
+   authentication lands in #237.
 
 Pure ASGI on purpose: ``BaseHTTPMiddleware`` buffers streaming bodies and would break the
 SSE stream at ``GET /sessions/{id}/stream`` (same constraint as ``TraceMiddleware``).
@@ -45,12 +43,6 @@ API_PREFIX = "/api"
 #: ASGI scope key set on every request that arrived through :data:`API_PREFIX`.
 API_PREFIXED_SCOPE_KEY = "hachi.api_prefixed"
 
-_LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
-
-#: ``Sec-Fetch-Site`` values that cannot come from a page on another origin. ``none`` is a
-#: user-initiated navigation (typed URL / bookmark), never a script on a foreign page.
-_SAME_ORIGIN_FETCH_SITES = frozenset({"same-origin", "none"})
-
 
 def _first_header(headers: list[tuple[bytes, bytes]], name: bytes) -> str | None:
     """Return the first value of ``name`` (ASGI header names are lower-cased), or None."""
@@ -68,52 +60,17 @@ def _hostname(host_header: str) -> str:
     return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
 
 
-def is_trusted_local_request(headers: list[tuple[bytes, bytes]]) -> bool:
-    """Return True only for a same-origin request addressed to a loopback ``Host``.
-
-    * ``Host`` must name a loopback address -> defeats DNS rebinding, where a hostile
-      site resolves its own name to 127.0.0.1 and then talks to the gateway.
-    * ``Sec-Fetch-Site`` (sent by every current browser), when present, must be
-      ``same-origin`` (or ``none``) -> a request triggered by a page on another origin,
-      even another localhost port (``same-site``), is refused.
-    * ``Origin``, when present, must be this very server (``scheme://<Host>``) -> covers
-      browsers that omit Fetch Metadata. ``Origin: null`` is refused.
-
-    Requests with neither header are non-browser clients (curl, scripts) already running
-    on the machine that holds the token file, so they are not a new exposure.
-    """
-    host = _first_header(headers, b"host") or ""
-    if _hostname(host) not in _LOOPBACK_NAMES:
-        return False
-
-    fetch_site = _first_header(headers, b"sec-fetch-site")
-    if fetch_site is not None and fetch_site.strip().lower() not in _SAME_ORIGIN_FETCH_SITES:
-        return False
-
-    origin = _first_header(headers, b"origin")
-    if origin is not None:
-        scheme, sep, netloc = origin.strip().partition("://")
-        if not sep or scheme.lower() not in {"http", "https"}:
-            return False
-        if netloc.lower() != host.strip().lower():
-            return False
-
-    return True
 
 
 class ApiPrefixMiddleware:
-    """Strip the ``/api`` prefix and (optionally) attach the gateway bearer token.
+    """Strip the ``/api`` prefix the web UI puts in front of every gateway route.
 
-    Register with ``app.add_middleware(ApiPrefixMiddleware, bearer_token=...)`` only when
-    the gateway itself serves the web UI. Pass ``bearer_token=None`` to strip the prefix
-    without ever injecting credentials (e.g. non-loopback binds).
+    Register with ``app.add_middleware(ApiPrefixMiddleware)`` only when the gateway itself
+    serves the web UI. The middleware carries no credentials.
     """
 
-    def __init__(self, app: ASGIApp, *, bearer_token: str | None = None) -> None:
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self._authorization: bytes | None = (
-            f"Bearer {bearer_token}".encode() if bearer_token else None
-        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
@@ -136,12 +93,4 @@ class ApiPrefixMiddleware:
             # routing uses `path`, so drop it rather than let the two disagree.
             new_scope.pop("raw_path", None)
         new_scope[API_PREFIXED_SCOPE_KEY] = True
-
-        if self._authorization is not None:
-            headers: list[tuple[bytes, bytes]] = list(scope.get("headers", []))
-            if _first_header(headers, b"authorization") is None and is_trusted_local_request(
-                headers
-            ):
-                headers.append((b"authorization", self._authorization))
-                new_scope["headers"] = headers
         return new_scope

@@ -1,11 +1,11 @@
-"""`hachi serve` — the bundled web UI must be able to reach the gateway API.
+"""`hachi serve`: the bundled web UI must be able to reach the gateway API.
 
 The UI calls ``/api/<route>`` (``frontend/src/lib/data/client.ts``: ``API_BASE`` defaults to
-``/api``). In dev, Vite strips the prefix and injects the bearer token; in Docker, nginx does.
+``/api``). In dev, Vite strips the prefix; in Docker, nginx does.
 Under ``hachi serve`` the gateway serves the SPA itself on the same port and has no ``/api``
-routes, so every UI call 404'd (and would have been a 401 once routed, because the browser
-holds no token). ``ApiPrefixMiddleware`` plays the proxy's role, but only for ``/api/`` calls
-and only where it is safe to.
+routes, so every UI call 404'd. ``ApiPrefixMiddleware`` plays the proxy's stripping role.
+It does not supply a token, so protected routes answer 401 until browser authentication
+lands in #237.
 
 These tests drive the real app through ``create_gateway_app``; the ASGI-level edge cases live
 in ``test_api_prefix_middleware.py``.
@@ -52,6 +52,11 @@ def dist(tmp_path: Path) -> Path:
     return d
 
 
+def _without_time(payload: dict[str, Any]) -> dict[str, Any]:
+    """Drop the time-dependent field, which can differ between two requests."""
+    return {key: value for key, value in payload.items() if key != "time"}
+
+
 @contextmanager
 def _client(
     dist: Path | None,
@@ -67,21 +72,32 @@ def _client(
 
 
 def test_api_prefixed_public_route_reaches_the_gateway(dist: Path) -> None:
-    """``/api/health`` is ``/health`` — the UI's call shape now resolves."""
+    """``/api/health`` resolves to ``/health``, compared without the time field."""
     with _client(dist) as client:
         direct = client.get("/health")
         via_api = client.get("/api/health")
     assert via_api.status_code == 200
     assert SPA_MARKER not in via_api.text
-    assert via_api.json() == direct.json()
+    assert _without_time(via_api.json()) == _without_time(direct.json())
+    assert via_api.json()["status"] == "ok"
 
 
-def test_ui_calls_are_authenticated_by_the_gateway_not_the_browser(dist: Path) -> None:
-    """Same-origin ``/api/`` calls carry no token from the browser, yet succeed (loopback)."""
+def test_ui_calls_without_a_token_are_rejected_until_browser_auth_lands(dist: Path) -> None:
+    """A browser call carries no token, so a protected ``/api/`` route answers 401."""
     with _client(dist) as client:
-        resp = client.get("/api/capabilities")
-    assert resp.status_code == 200
-    assert resp.json()[0]["id"] == "probe"
+        anonymous = client.get("/api/capabilities")
+        authorized = client.get("/api/capabilities", headers={"Authorization": f"Bearer {_TOKEN}"})
+    assert anonymous.status_code == 401
+    assert SPA_MARKER not in anonymous.text
+    assert authorized.status_code == 200
+    assert authorized.json()[0]["id"] == "probe"
+
+
+def test_the_proxy_never_injects_a_token_into_a_browser_request(dist: Path) -> None:
+    """The prefix strip does not add or replace ``Authorization``."""
+    with _client(dist) as client:
+        injected = client.get("/api/capabilities", headers={"Authorization": "Bearer wrong"})
+    assert injected.status_code == 401
 
 
 def test_unprefixed_protected_routes_still_require_the_token(dist: Path) -> None:
