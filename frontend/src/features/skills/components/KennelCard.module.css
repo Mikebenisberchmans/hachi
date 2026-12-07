@@ -1,0 +1,47 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--hachi-surface);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--hachi-trust);
+}
+
+.name {
+  font-size: var(--type-small-size);
+  font-weight: var(--weight-medium);
+}
+
+.description {
+  flex: 1;
+  color: var(--hachi-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-lh);
+}
+
+.addButton {
+  height: 32px;
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--hachi-canvas);
+  color: var(--hachi-ink);
+  font: var(--weight-medium) var(--type-small-size) var(--font-body);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.addButton:hover {
+  background: var(--hachi-cream);
+}

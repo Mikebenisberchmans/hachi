@@ -1,0 +1,152 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-shrink: 0;
+  height: 68px;
+  padding: 0 var(--space-6);
+  border-bottom: var(--border);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-heading);
+}
+
+.subtitle {
+  color: var(--hachi-muted);
+  font-size: var(--type-small-size);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.browseButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--hachi-trust);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--hachi-trust);
+  font: var(--weight-medium) var(--type-small-size) var(--font-body);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.browseButton:hover {
+  background: var(--hachi-trust-tint);
+}
+
+.body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.inlineCode {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--hachi-cream);
+  font-family: var(--font-mono);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-3);
+  color: var(--hachi-muted);
+  font-family: var(--font-display);
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-medium);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  background: var(--hachi-surface);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--hachi-muted);
+  font-size: var(--type-small-size);
+  text-align: center;
+}
+
+.emptyButton {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--hachi-brand);
+  color: var(--text-on-brand);
+  font: inherit;
+  font-size: var(--type-small-size);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.installedGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.kennelGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+/* Phones: one column, and a header that wraps. */
+@media (max-width: 767px) {
+  .header {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    height: auto;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .body {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+
+  .installedGrid,
+  .kennelGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Large phones and small tablets: two kennel columns. Must follow the phone rule. */
+@media (min-width: 481px) and (max-width: 767px) {
+  .kennelGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Wide screens: use the extra width for a third installed column. */
+@media (min-width: 1440px) {
+  .installedGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

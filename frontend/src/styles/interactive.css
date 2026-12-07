@@ -108,31 +108,13 @@
   color: var(--hachi-danger);
 }
 
-/* Skills screen */
+/* Ghost icon button, shared by several screens. */
 /* Base required so :hover can override it (BB-76). */
 .hachi-ghost-icon-btn-bg {
   background: transparent;
 }
 .hachi-ghost-icon-btn-bg:hover {
   background: var(--hachi-cream);
-}
-
-.hachi-underline-on-hover:hover {
-  text-decoration: underline;
-}
-
-.hachi-kennel-add-btn {
-  background: var(--hachi-canvas);
-}
-.hachi-kennel-add-btn:hover {
-  background: var(--hachi-cream);
-}
-
-.hachi-browse-kennel-btn {
-  background: transparent;
-}
-.hachi-browse-kennel-btn:hover {
-  background: var(--hachi-trust-tint);
 }
 
 /* Integrations screen */

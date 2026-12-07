@@ -383,7 +383,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: `get_skill_inventory()` must deduplicate by name after sorting (first/highest `use_count` wins).
   The frontend `loadSkills()` must also call `deduplicateSkillsByName()` as a defensive guard before mapping.
   Never map a raw gateway list where uniqueness is not guaranteed by the schema.
-- Locked by: `tests/test_skill_inventory_dedup.py::TestSkillInventoryDedup` (3 tests); `frontend/src/lib/data/domains/skills.test.ts` (`deduplicateSkillsByName`, 4 tests).
+- Locked by: `tests/test_skill_inventory_dedup.py::TestSkillInventoryDedup` (3 tests); `frontend/src/features/skills/data.test.ts` (`deduplicateSkillsByName`, 4 tests).
 
 ### BB-35: `session_messages()` returns `[]` on cold boot, so past-session history is empty
 

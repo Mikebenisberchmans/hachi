@@ -5,10 +5,10 @@
 // with the same name (e.g. "identity") produce duplicate rows. The frontend
 // adapter sets id = raw.name, so duplicate names → duplicate React keys.
 //
-// Fix: deduplicateSkillsByName() in skills.ts filters the raw list before mapping.
+// Fix: deduplicateSkillsByName() in data.ts filters the raw list before mapping.
 
 import { describe, it, expect } from 'vitest';
-import { deduplicateSkillsByName } from './skills';
+import { deduplicateSkillsByName } from './data';
 
 type RawSkill = {
   name: string;

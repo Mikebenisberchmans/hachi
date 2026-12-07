@@ -6,10 +6,10 @@
 //   POST /skills/add      → install a kennel skill
 // ============================================================
 
-import { apiGet, apiSend, USE_MOCKS } from '../client';
-import { registerLoader } from '../live';
-import { useStore } from '../../store/store';
-import type { Skill, KennelItem } from '../types';
+import { apiGet, apiSend, USE_MOCKS } from '../../lib/data/client';
+import { registerLoader } from '../../lib/data/live';
+import { useStore } from '../../lib/store/store';
+import type { Skill, KennelItem } from '../../lib/data/types';
 
 // ---- Gateway shapes ----
 
@@ -37,7 +37,7 @@ function humanizeLastUsed(isoDate: string | null | undefined): string {
   if (!isoDate) return 'never';
   try {
     const d = new Date(isoDate);
-    if (isNaN(d.getTime())) return 'never';
+    if (Number.isNaN(d.getTime())) return 'never';
     const now = Date.now();
     const diffMs = now - d.getTime();
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
@@ -57,7 +57,7 @@ function isStale(isoDate: string | null | undefined): boolean {
   if (!isoDate) return true;
   try {
     const d = new Date(isoDate);
-    if (isNaN(d.getTime())) return true;
+    if (Number.isNaN(d.getTime())) return true;
     const diffMs = Date.now() - d.getTime();
     return diffMs > 30 * 24 * 60 * 60 * 1000;
   } catch {

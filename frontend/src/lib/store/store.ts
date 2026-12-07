@@ -980,7 +980,7 @@ export const useStore = create<State & Actions>()(
           if (!USE_MOCKS) {
             // Live mode: delegate to the domain function which POSTs /skills/add,
             // refreshes from gateway, and shows the success/error toast.
-            void import('../data/domains/skills').then(({ addSkillLive }) => {
+            void import('../../features/skills/data').then(({ addSkillLive }) => {
               void addSkillLive(k.id);
             });
             return;
