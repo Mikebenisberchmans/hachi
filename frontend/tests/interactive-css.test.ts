@@ -10,8 +10,8 @@ import { dirname, join } from 'node:path';
 // is deliberate (it hands the rest state to CSS so the `:hover` rule still wins;
 // an inline value would out-specify it), so the base rule MUST exist in CSS.
 //
-// .hachi-rating-btn is the correct precedent: it pairs `:hover` with a base
-// `background: var(--hachi-canvas)`. These classes did not, and rendered gray.
+// .hachi-ghost-icon-btn-bg is the correct precedent: it pairs `:hover` with a base
+// `background: transparent`. These classes did not, and rendered gray.
 //
 // Lives outside `src/` on purpose: this is a node-side test that reads a file, and
 // tsconfig scopes typechecking to `src`. Importing `node:fs` from `src` fails

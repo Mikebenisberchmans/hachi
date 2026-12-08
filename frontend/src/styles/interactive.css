@@ -90,16 +90,6 @@
   border-color: var(--hover-border-color, inherit);
 }
 
-/* Review-screen thumbs up/down: base + hover only apply when not selected;
-   an inline `background` (set when aria-pressed) always wins over these since
-   inline style specificity beats any class-based rule, hover included. */
-.hachi-rating-btn {
-  background: var(--hachi-canvas);
-}
-.hachi-rating-btn:hover {
-  background: var(--hachi-cream);
-}
-
 .hachi-setup-btn:hover {
   background: var(--hachi-cream);
 }

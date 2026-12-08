@@ -1,14 +1,14 @@
 // ============================================================
-// Hachi Web App: Interactions domain loader (eval loop)
+// Hachi Web App: review feature data (eval loop)
 // Endpoints:
 //   GET  /interactions?session_id=<optional>&limit=<int>  → InteractionListResponse
 //   PUT  /interactions/{id}/rating  body {rating, notes?}  → {ok: boolean}
 // ============================================================
 
-import { apiGet, apiSend, USE_MOCKS } from '../client';
-import { registerLoader } from '../live';
-import { useStore } from '../../store/store';
-import type { AgentInteraction } from '../types';
+import { apiGet, apiSend, USE_MOCKS } from '../../lib/data/client';
+import { registerLoader } from '../../lib/data/live';
+import type { AgentInteraction } from '../../lib/data/types';
+import { useStore } from '../../lib/store/store';
 
 // ---- Gateway shapes (mirrors InteractionRecord in schema.d.ts) ----
 
@@ -37,7 +37,7 @@ interface GatewayInteractionListResponse {
 function humanizeTs(iso: string): string {
   try {
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return iso;
+    if (Number.isNaN(d.getTime())) return iso;
     const now = Date.now();
     const diffMs = now - d.getTime();
     const diffMin = Math.floor(diffMs / 60_000);
@@ -124,7 +124,7 @@ export async function rateInteraction(
 ): Promise<void> {
   if (USE_MOCKS) {
     // In mock mode, mutate local state directly (no gateway available).
-    const current = useStore.getState().interactions as AgentInteraction[];
+    const current = useStore.getState().interactions;
     const updated = current.map((ix) =>
       ix.id === id ? { ...ix, rating, notes: notes ?? null } : ix,
     );

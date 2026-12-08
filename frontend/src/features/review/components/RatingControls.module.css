@@ -1,0 +1,98 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+  padding: 0 var(--space-3);
+  color: var(--hachi-muted);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+
+.rating {
+  font: var(--weight-medium) var(--type-small-size) var(--font-body);
+  background: var(--hachi-canvas);
+  border: 0.5px solid var(--hachi-line);
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.rating:hover {
+  background: var(--hachi-cream);
+}
+
+/* The selected rules come after the hover rule and have the same specificity,
+   so a selected button keeps its tint while the pointer is over it. */
+.ratingUp[aria-pressed="true"] {
+  color: var(--hachi-trust);
+  background: var(--hachi-trust-tint);
+  border: 1px solid var(--hachi-trust);
+}
+
+.ratingDown[aria-pressed="true"] {
+  color: var(--hachi-danger);
+  background: color-mix(in srgb, var(--hachi-danger) 10%, transparent);
+  border: 1px solid var(--hachi-danger);
+}
+
+.flipped {
+  transform: rotate(180deg);
+}
+
+.noteToggle {
+  font: var(--type-small-size) var(--font-body);
+  background: var(--hachi-canvas);
+  border: 0.5px solid var(--hachi-line);
+}
+
+.noteToggle[aria-expanded="true"] {
+  background: var(--hachi-cream);
+}
+
+.notePreview {
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--type-small-size);
+  font-style: italic;
+  color: var(--hachi-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.noteInput {
+  flex: 1;
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-small-size) var(--font-body);
+  color: var(--hachi-ink);
+  resize: vertical;
+  outline: none;
+  background: var(--hachi-canvas);
+  border: 0.5px solid var(--hachi-line);
+  border-radius: var(--radius-md);
+}
+
+.saveButton {
+  align-self: flex-start;
+  height: 36px;
+  padding: 0 var(--space-3);
+  margin-top: var(--space-1);
+  font: var(--weight-medium) var(--type-small-size) var(--font-body);
+  color: var(--hachi-trust);
+  cursor: pointer;
+  background: var(--hachi-trust-tint);
+  border: 1px solid var(--hachi-trust);
+  border-radius: var(--radius-md);
+}

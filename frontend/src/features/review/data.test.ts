@@ -1,16 +1,16 @@
-// Tests for the interactions domain adapter + rateInteraction mutation.
+// Tests for the review data adapter and the rateInteraction mutation.
 // Pure unit tests, with no DOM or React rendering.
 
 import { describe, it, expect } from 'vitest';
 
-// ---- adapter logic (mirrored from interactions.ts, where it is not exported) ----
+// ---- adapter logic (mirrored from data.ts, where it is not exported) ----
 // We replicate the pure logic here to guard against regressions without
 // importing the module (which would pull in store / client dependencies).
 
 function humanizeTs(iso: string): string {
   try {
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return iso;
+    if (Number.isNaN(d.getTime())) return iso;
     const now = Date.now();
     const diffMs = now - d.getTime();
     const diffMin = Math.floor(diffMs / 60_000);
