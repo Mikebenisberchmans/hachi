@@ -1,7 +1,7 @@
 .header {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 9px;
   margin-bottom: var(--space-3);
 }
 
@@ -13,8 +13,8 @@
 }
 
 .badge {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--type-small-size);
+  padding: 3px 9px;
+  font-size: 11px;
   font-weight: var(--weight-medium);
   color: var(--hachi-trust);
   background: var(--hachi-trust-tint);
@@ -38,9 +38,9 @@
   border-bottom: 0.5px solid var(--hachi-line);
 }
 
-/* The gap between columns is the right padding of one cell plus the left padding of the next. */
+/* The 13px gap between columns is the right padding of one cell (6px) plus the left padding of the next (7px). */
 .cell {
-  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-2);
+  padding: 11px 6px 11px 7px;
   white-space: nowrap;
 }
 
@@ -54,7 +54,7 @@
 
 .time {
   font-family: var(--font-mono);
-  font-size: var(--type-small-size);
+  font-size: 12px;
   color: var(--hachi-muted);
 }
 
@@ -69,19 +69,19 @@
   max-width: 0;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: var(--type-small-size);
+  font-size: 12px;
   color: var(--hachi-muted);
   text-overflow: ellipsis;
 }
 
 .policy {
-  font-size: var(--type-small-size);
+  font-size: 12px;
   color: var(--hachi-muted);
 }
 
 .decision {
   min-width: 78px;
-  font-size: var(--type-small-size);
+  font-size: 12px;
   font-weight: var(--weight-medium);
   text-align: right;
 }

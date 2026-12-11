@@ -1,24 +1,24 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
-import { HachiMark } from '../../../components/brand/HachiMark';
-import { PendingCard } from '../../../components/ui/PendingCard';
-import { useStore } from '../../../lib/store/store';
+import { HachiMark } from '../../components/brand/HachiMark';
+import { PendingCard } from '../../components/ui/PendingCard';
+import { useStore } from '../../lib/store/store';
+import styles from './Approvals.module.css';
+import { ApprovalCard } from './components/ApprovalCard';
+import { LeashInfoBand } from './components/LeashInfoBand';
+import { PastDecisions } from './components/PastDecisions';
+import { PermissionAudit } from './components/PermissionAudit';
+import { UncheckedActions } from './components/UncheckedActions';
 import {
   allowAlways,
   approve,
   decline,
   declineAll as declineAllMutation,
   loadApprovals,
-} from '../data';
-import { ApprovalCard } from './ApprovalCard';
-import styles from './ApprovalsScreen.module.css';
-import { LeashInfoBand } from './LeashInfoBand';
-import { PastDecisions } from './PastDecisions';
-import { PermissionAudit } from './PermissionAudit';
-import { UncheckedActions } from './UncheckedActions';
+} from './data';
 
 /** The leash screen: the pending queue, what runs unchecked, past decisions, and the audit log. */
-export function ApprovalsScreen() {
+export function Approvals() {
   const navigate = useNavigate();
   const approvals = useStore((s) => s.approvals);
   const history = useStore((s) => s.history);

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const apiGetMock = vi.fn();
 const apiSendMock = vi.fn();
 const navigateMock = vi.fn();
-vi.mock('../../../lib/data/client', () => ({
+vi.mock('../../lib/data/client', () => ({
   USE_MOCKS: false,
   apiGet: (path: string, params?: unknown) => apiGetMock(path, params),
   apiSend: (method: string, path: string, body?: unknown) => apiSendMock(method, path, body),
@@ -18,8 +18,8 @@ vi.mock('../../../lib/data/client', () => ({
 }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigateMock }));
 
-import { useStore } from '../../../lib/store/store';
-import { ApprovalsScreen } from './ApprovalsScreen';
+import { useStore } from '../../lib/store/store';
+import { Approvals } from './Approvals';
 
 const SHELL = {
   request_id: 'req-a',
@@ -56,10 +56,10 @@ afterEach(() => {
   cleanup();
 });
 
-describe('ApprovalsScreen: loading and empty states', () => {
+describe('Approvals: loading and empty states', () => {
   it('shows loading placeholders until the first load settles', () => {
     apiGetMock.mockReturnValue(new Promise(() => {}));
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     expect(screen.getByText('Checking the queue…')).toBeTruthy();
     expect(screen.getByText('Loading past decisions…')).toBeTruthy();
@@ -68,7 +68,7 @@ describe('ApprovalsScreen: loading and empty states', () => {
 
   it('shows the empty messages when nothing is pending and nothing is decided', async () => {
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     expect(screen.getByText(/you hold it · 0 things waiting/)).toBeTruthy();
@@ -77,10 +77,10 @@ describe('ApprovalsScreen: loading and empty states', () => {
   });
 });
 
-describe('ApprovalsScreen: pending queue', () => {
+describe('Approvals: pending queue', () => {
   it('lists each pending request with its risk and no Decline all for one request', async () => {
     serve([SHELL]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     const card = await screen.findByRole('group', { name: 'run_command' });
     expect(within(card).getByText('high risk')).toBeTruthy();
@@ -91,7 +91,7 @@ describe('ApprovalsScreen: pending queue', () => {
 
   it('offers Decline all when more than one request is pending', async () => {
     serve([SHELL, READ]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByRole('group', { name: 'run_command' });
     expect(screen.getByRole('group', { name: 'read_file' })).toBeTruthy();
@@ -101,7 +101,7 @@ describe('ApprovalsScreen: pending queue', () => {
 
   it('sends allow_once and removes the card when Allow once is clicked', async () => {
     serve([SHELL]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     const card = await screen.findByRole('group', { name: 'run_command' });
     fireEvent.click(within(card).getByRole('button', { name: 'Allow once' }));
@@ -117,7 +117,7 @@ describe('ApprovalsScreen: pending queue', () => {
 
   it('sends deny and moves focus to the heading when the last card is declined', async () => {
     serve([SHELL]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     const card = await screen.findByRole('group', { name: 'run_command' });
     fireEvent.click(within(card).getByRole('button', { name: 'Decline' }));
@@ -135,7 +135,7 @@ describe('ApprovalsScreen: pending queue', () => {
 
   it('denies every pending request when Decline all is clicked', async () => {
     serve([SHELL, READ]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByRole('group', { name: 'run_command' });
     fireEvent.click(screen.getByRole('button', { name: 'Decline all' }));
@@ -152,10 +152,10 @@ describe('ApprovalsScreen: pending queue', () => {
   });
 });
 
-describe('ApprovalsScreen: info band', () => {
+describe('Approvals: info band', () => {
   it('shows the band, and hides it for good once it is dismissed', async () => {
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     expect(screen.getByRole('status', { name: 'What is the leash?' })).toBeTruthy();
@@ -168,18 +168,18 @@ describe('ApprovalsScreen: info band', () => {
   it('stays hidden when it was dismissed on an earlier visit', async () => {
     localStorage.setItem('hachi.leash-info-dismissed', '1');
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     expect(screen.queryByRole('status', { name: 'What is the leash?' })).toBeNull();
   });
 });
 
-describe('ApprovalsScreen: runs without a leash check', () => {
+describe('Approvals: runs without a leash check', () => {
   it('lists the actions for the current safety level', async () => {
     useStore.setState({ safety: 'guarded' });
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     expect(screen.getByText('guarded')).toBeTruthy();
@@ -190,7 +190,7 @@ describe('ApprovalsScreen: runs without a leash check', () => {
   it('lists more actions at the open level', async () => {
     useStore.setState({ safety: 'open' });
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     expect(screen.getByText('Sending drafts you pre-approved')).toBeTruthy();
@@ -198,7 +198,7 @@ describe('ApprovalsScreen: runs without a leash check', () => {
 
   it('opens settings from the tighten link', async () => {
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     fireEvent.click(screen.getByRole('button', { name: 'Tighten the leash in settings →' }));
@@ -206,7 +206,7 @@ describe('ApprovalsScreen: runs without a leash check', () => {
   });
 });
 
-describe('ApprovalsScreen: past decisions and audit', () => {
+describe('Approvals: past decisions and audit', () => {
   it('lists past decisions', async () => {
     useStore.setState({
       history: [
@@ -221,7 +221,7 @@ describe('ApprovalsScreen: past decisions and audit', () => {
       ],
     });
     serve([]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Run npm install');
     expect(screen.getByText(/allowed once · just now/)).toBeTruthy();
@@ -230,7 +230,7 @@ describe('ApprovalsScreen: past decisions and audit', () => {
 
   it('hides the permission audit unless operator mode is on', async () => {
     serve([], [{ operation: 'shell', target: 'npm install', decision: 'approve' }]);
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     expect(screen.queryByRole('table', { name: 'Permission audit log' })).toBeNull();
@@ -242,7 +242,7 @@ describe('ApprovalsScreen: past decisions and audit', () => {
       [],
       [{ operation: 'shell', target: 'npm install', decision: 'approve', reason: 'asks first' }],
     );
-    render(<ApprovalsScreen />);
+    render(<Approvals />);
 
     const table = await screen.findByRole('table', { name: 'Permission audit log' });
     expect(within(table).getByLabelText('Operation: shell')).toBeTruthy();
